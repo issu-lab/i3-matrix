@@ -1,0 +1,13 @@
+[Configuration]
+ColorUseTheme=FALSE
+ColorForeground=#D3DAE3
+ColorBackground=#21242B
+ColorCursor=#5294E2
+ColorBold=#FFFFFF
+ColorPalette=#21242B;#CC6666;#7CB342;#FFC400;#5294E2;#AB47BC;#29B6F6;#D3DAE3;#7C818C;#EF5350;#8BC34A;#FFD54F;#64B5F6;#BA68C8;#4DD0E1;#FFFFFF
+FontUseSystem=FALSE
+FontName=DejaVu Sans Mono 10
+MiscAlwaysShowTabs=FALSE
+MiscMenubarDefault=FALSE
+MiscToolbarDefault=FALSE
+ScrollingLines=10000

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+wallpaper_dir="${XDG_DATA_HOME:-$HOME/.local/share}/wallpapers/i3-matrix"
+current="$wallpaper_dir/current"
+fallback="$wallpaper_dir/01-matrix-wave.jpg"
+
+if [[ -L "$current" && -e "$current" ]]; then
+  wallpaper="$current"
+elif [[ -f "$fallback" ]]; then
+  wallpaper="$fallback"
+else
+  wallpaper=$(find "$wallpaper_dir" -maxdepth 1 -type f -iname '*.jpg' -print -quit 2>/dev/null || true)
+fi
+
+if [[ -n "${wallpaper:-}" && -e "$wallpaper" ]]; then
+  # XRDP può lasciare riferimenti a pixmap non più validi: feh tenterebbe
+  # di eliminarli tramite XKillClient, generando BadValue.
+  if command -v xprop >/dev/null 2>&1; then
+    xprop -root -remove _XROOTPMAP_ID >/dev/null 2>&1 || true
+    xprop -root -remove ESETROOT_PMAP_ID >/dev/null 2>&1 || true
+  fi
+  exec feh --no-fehbg --bg-fill "$wallpaper"
+fi
+
+# Nero puro come fallback sicuro se i file Matrix non sono disponibili.
+exec xsetroot -solid black

@@ -1,0 +1,12 @@
+.DS_Store
+*.swp
+*.swo
+*~
+.cache/
+tmp/
+__pycache__/
+*.log
+
+# Editable branding sources are maintained locally and are not published.
+source/
+local/

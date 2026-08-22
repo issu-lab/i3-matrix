@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+product_id='1408729'
+archive_name='MatrixPack.zip'
+api_url="https://api.opendesktop.org/ocs/v1/content/data/${product_id}?format=json"
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+destination="$data_home/icons/Matrix-Icons"
+temporary_dir=$(mktemp -d)
+
+cleanup() {
+  rm -rf -- "$temporary_dir"
+}
+trap cleanup EXIT
+
+for command in curl unzip python3 md5sum; do
+  if ! command -v "$command" >/dev/null 2>&1; then
+    printf 'Comando richiesto non disponibile: %s\n' "$command" >&2
+    exit 1
+  fi
+done
+
+printf 'Recupero metadati ufficiali Matrix Theme di Redinator...\n'
+curl -fsSL -H 'Accept: application/json' "$api_url" \
+  -o "$temporary_dir/metadata.json"
+
+mapfile -t archive_metadata < <(
+  python3 - "$temporary_dir/metadata.json" "$archive_name" <<'PY'
+import json
+import sys
+
+metadata_path, wanted_name = sys.argv[1:]
+with open(metadata_path, encoding="utf-8") as metadata_file:
+    payload = json.load(metadata_file)
+
+product = payload["data"][0]
+for index in range(1, 20):
+    if product.get(f"downloadname{index}") == wanted_name:
+        print(product[f"downloadlink{index}"])
+        print(product.get(f"downloadmd5sum{index}", ""))
+        break
+else:
+    raise SystemExit(f"Archivio non trovato nel catalogo: {wanted_name}")
+PY
+)
+
+download_url=${archive_metadata[0]:-}
+expected_md5=${archive_metadata[1]:-}
+
+if [[ -z "$download_url" || -z "$expected_md5" ]]; then
+  printf 'Metadati di download incompleti per %s.\n' "$archive_name" >&2
+  exit 1
+fi
+
+printf 'Download di %s dalla pagina ufficiale openDesktop...\n' "$archive_name"
+curl -fL --progress-bar "$download_url" -o "$temporary_dir/$archive_name"
+printf '%s  %s\n' "$expected_md5" "$temporary_dir/$archive_name" | md5sum -c -
+
+icon_index=$(
+  unzip -Z1 "$temporary_dir/$archive_name" |
+    awk '/(^|\/)Matrix-Icons\/index\.theme$/ && !found { print; found=1 }'
+)
+
+if [[ -z "$icon_index" ]]; then
+  printf 'La directory Matrix-Icons non è presente nell’archivio verificato.\n' >&2
+  exit 1
+fi
+
+icon_prefix=${icon_index%/index.theme}
+unzip -q "$temporary_dir/$archive_name" "$icon_prefix/*" \
+  -d "$temporary_dir/extracted"
+
+install -d -m 0755 "$data_home/icons"
+if [[ -e "$destination" ]]; then
+  backup_dir="$state_home/i3-theme-backups/matrix-icons-$(date '+%Y%m%d-%H%M%S')"
+  install -d -m 0755 "$backup_dir"
+  mv -- "$destination" "$backup_dir/Matrix-Icons"
+  printf 'Tema icone precedente salvato in %s\n' "$backup_dir"
+fi
+
+cp -a -- "$temporary_dir/extracted/$icon_prefix" "$destination"
+gtk-update-icon-cache -f -t "$destination" >/dev/null 2>&1 || true
+
+printf 'Matrix-Icons installato in %s\n' "$destination"
+printf 'Origine: https://www.opendesktop.org/p/%s\n' "$product_id"

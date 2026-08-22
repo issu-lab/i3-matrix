@@ -1,0 +1,160 @@
+# i3 Matrix — Debian Desktop Lodi
+# Variante leggera ricostruita dalla precedente configurazione personale.
+
+set $mod Control+Shift
+set $terminal sakura
+set $launcher rofi -show drun -config ~/.config/rofi/config.rasi
+
+set $ws1 "I"
+set $ws2 "II"
+set $ws3 "III"
+set $ws4 "IV"
+set $ws5 "V"
+set $ws6 "VI"
+set $ws7 "VII"
+set $ws8 "VIII"
+set $ws9 "IX"
+set $ws10 "X"
+
+font pango:Terminus 10
+default_border pixel 2
+default_floating_border pixel 2
+gaps inner 10
+gaps top 7
+gaps left 7
+gaps right 7
+gaps bottom 2
+workspace_auto_back_and_forth yes
+floating_modifier $mod
+
+# Palette Matrix verde su nero.
+# class                  border   background text     indicator child_border
+client.focused           #00ff00  #003300    #00ff00  #00ff00   #00ff00
+client.focused_inactive  #008800  #002200    #00aa00  #008800   #008800
+client.unfocused         #004400  #000000    #007700  #004400   #004400
+client.urgent            #ff0000  #330000    #ffffff  #ff0000   #ff0000
+client.placeholder       #004400  #000000    #007700  #004400   #004400
+
+# Applicazioni.
+bindsym $mod+t exec --no-startup-id sakura --class=SakuraTiled
+bindsym $mod+y exec --no-startup-id sakura --class=SakuraFloating
+bindsym $mod+d exec --no-startup-id $launcher
+bindsym $mod+f exec --no-startup-id firefox-esr
+bindsym $mod+n exec --no-startup-id thunar
+bindsym $mod+F1 exec --no-startup-id xdg-open https://www.debian.org/
+bindsym $mod+F2 exec --no-startup-id $terminal -e ranger
+bindsym $mod+F3 exec --no-startup-id $terminal -e vim
+
+# Gestione finestre.
+bindsym $mod+q kill
+bindsym $mod+j focus left
+bindsym $mod+k focus down
+bindsym $mod+l focus up
+bindsym $mod+semicolon focus right
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+
+bindsym $mod+h split h
+bindsym $mod+v split v
+bindsym $mod+F11 fullscreen toggle
+bindsym $mod+s layout stacking
+bindsym $mod+w layout tabbed
+bindsym $mod+e layout toggle split
+bindsym $mod+g floating toggle
+bindsym $mod+space focus mode_toggle
+bindsym $mod+a focus parent
+
+mode "Sposta" {
+    bindsym j move left
+    bindsym k move down
+    bindsym l move up
+    bindsym semicolon move right
+    bindsym Left move left
+    bindsym Down move down
+    bindsym Up move up
+    bindsym Right move right
+    bindsym 1 move container to workspace $ws1
+    bindsym 2 move container to workspace $ws2
+    bindsym 3 move container to workspace $ws3
+    bindsym 4 move container to workspace $ws4
+    bindsym 5 move container to workspace $ws5
+    bindsym 6 move container to workspace $ws6
+    bindsym 7 move container to workspace $ws7
+    bindsym 8 move container to workspace $ws8
+    bindsym 9 move container to workspace $ws9
+    bindsym 0 move container to workspace $ws10
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+p mode "Sposta"
+
+mode "Ridimensiona" {
+    bindsym j resize shrink width 10 px or 10 ppt
+    bindsym k resize grow height 10 px or 10 ppt
+    bindsym l resize shrink height 10 px or 10 ppt
+    bindsym semicolon resize grow width 10 px or 10 ppt
+    bindsym Left resize shrink width 10 px or 10 ppt
+    bindsym Down resize grow height 10 px or 10 ppt
+    bindsym Up resize shrink height 10 px or 10 ppt
+    bindsym Right resize grow width 10 px or 10 ppt
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym $mod+z mode "Ridimensiona"
+
+# Controllo i3.
+bindsym $mod+c reload
+bindsym $mod+r restart
+bindsym $mod+x exec "i3-nagbar -t warning -m 'Terminare la sessione i3?' -b 'Esci' 'i3-msg exit'"
+
+bindsym $mod+1 workspace $ws1
+bindsym $mod+2 workspace $ws2
+bindsym $mod+3 workspace $ws3
+bindsym $mod+4 workspace $ws4
+bindsym $mod+5 workspace $ws5
+bindsym $mod+6 workspace $ws6
+bindsym $mod+7 workspace $ws7
+bindsym $mod+8 workspace $ws8
+bindsym $mod+9 workspace $ws9
+bindsym $mod+0 workspace $ws10
+
+assign [class="Firefox-esr"] $ws2
+assign [class="Firefox"] $ws2
+assign [class="Mousepad"] $ws4
+for_window [class="Thunar"] floating enable, border pixel 2
+for_window [class="SakuraFloating"] floating enable, resize set 900 600, move position center
+
+# Screenshot, sfondi, compositore opzionale e selezione tema.
+bindsym Print exec --no-startup-id sh -c 'mkdir -p "$HOME/Pictures/Screenshots"; scrot "$HOME/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png"'
+bindsym $mod+b exec --no-startup-id ~/.local/bin/i3-matrix-wallpaper-next
+bindsym $mod+o exec --no-startup-id ~/.local/bin/i3-compositor-toggle
+
+bar {
+    status_command i3blocks -c ~/.config/i3/i3blocks.conf
+    position bottom
+    # Allinea contenuti e workspace ai gap laterali delle finestre.
+    padding 0px 17px
+    height 26
+    font pango:Terminus 10
+    tray_output primary
+    separator_symbol "│"
+
+    colors {
+        background #000000
+        statusline #00ff00
+        separator #006600
+        focused_workspace #00ff00 #003300 #00ff00
+        active_workspace #008800 #002200 #00aa00
+        inactive_workspace #004400 #000000 #007700
+        urgent_workspace #ff0000 #330000 #ffffff
+        binding_mode #00ff00 #003300 #00ff00
+    }
+}
+
+# XRDP: niente lock o screensaver; Picom usa il leggero backend XRender.
+exec_always --no-startup-id ~/.local/bin/i3-matrix-wallpaper
+exec --no-startup-id picom --config ~/.config/picom/picom.conf --daemon
+exec --no-startup-id xset s off
+exec --no-startup-id xset s noblank

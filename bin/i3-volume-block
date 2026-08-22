@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -u
+
+if ! command -v pactl >/dev/null 2>&1; then
+  exit 0
+fi
+
+case "${BLOCK_BUTTON:-}" in
+  1) pactl set-sink-mute @DEFAULT_SINK@ toggle >/dev/null 2>&1 || true ;;
+  4) pactl set-sink-volume @DEFAULT_SINK@ +5% >/dev/null 2>&1 || true ;;
+  5) pactl set-sink-volume @DEFAULT_SINK@ -5% >/dev/null 2>&1 || true ;;
+esac
+
+volume=$(
+  pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null |
+    awk 'NR==1 {for (field=1; field<=NF; field++) if ($field ~ /^[0-9]+%$/) {print $field; exit}}'
+)
+
+if [[ -z "$volume" ]]; then
+  exit 0
+fi
+
+if pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -qE 'yes|sì'; then
+  printf ' %s\n' "$volume"
+else
+  printf ' %s\n' "$volume"
+fi
